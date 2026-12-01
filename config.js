@@ -10,7 +10,7 @@
 // =====================================================================
 window.APP_CONFIG = {
   SUPABASE_URL: "https://hmpjgsgxbhhrnsirvaov.supabase.co",
-  SUPABASE_KEY: "DEIN-ANON-ODER-PUBLISHABLE-KEY",
+  SUPABASE_KEY: "sb_publishable__R13Af3J9aIRwYYCF-6xaw_GTlOddlt",
 
   // Optional: Titel, der oben auf den Seiten steht
   TITEL: "Workshops & Performances",
