@@ -1,0 +1,98 @@
+# Workshop- & Performance-Anmeldung (Online-Version)
+
+Mit dieser Web-App melden sich Besucher unverbindlich für Workshops und Performances an. Sie funktioniert von überall, im WLAN genauso wie im mobilen Internet.
+
+- **Oberfläche:** GitHub Pages (kostenlos)
+- **Datenbank und Admin-Login:** Supabase (kostenloser Tarif)
+
+| Seite | Für wen | Inhalt |
+|---|---|---|
+| `index.html` | Besucher | Angebote ansehen, mit einem Klick an- und abmelden, ohne persönliche Daten |
+| `dashboard.html` | Beamer/Bildschirm | Uhrzeit, Name, Ort, Belegung mit Farben, aktualisiert sich jede Minute |
+| `admin.html` | Organisatoren | Angebote anlegen, bearbeiten und löschen; Anmeldungen löschen; Datenbank leeren; QR-Code-Aushang drucken |
+
+Farben: **grün** unter 70 %, **gelb** 70–99 %, **rot** ab 100 % (Überbuchung ist erlaubt).
+Belegung = Anmeldungen ÷ Kapazität.
+
+---
+
+## Einrichtung (einmalig, ca. 15 Minuten)
+
+### Teil A – Supabase (Datenbank)
+
+1. **Konto und Projekt anlegen**
+   - Auf <https://supabase.com> registrieren und **New project** wählen.
+   - Einen Namen vergeben, z. B. `workshop-anmeldung`.
+   - Ein Datenbank-Passwort festlegen. Das brauchst du später nicht mehr, notiere es trotzdem.
+   - Als **Region** *Central EU (Frankfurt)* wählen, das ist wichtig für den Datenschutz.
+
+2. **Datenbank einrichten**
+   - Links auf **SQL Editor** und dann **New query** klicken.
+   - Den kompletten Inhalt der Datei [`supabase/schema.sql`](supabase/schema.sql) einfügen und **Run** klicken.
+   - Am Ende sollte „Success“ erscheinen.
+
+3. **Fremde Registrierungen abschalten**
+   - Unter **Authentication → Sign In / Providers** (je nach Version auch *Settings*) die Option **„Allow new users to sign up“** ausschalten.
+   - So kann niemand selbst ein Konto anlegen.
+
+4. **Admin-Konto anlegen**
+   - Unter **Authentication → Users → Add user → Create new user** E-Mail und Passwort eingeben.
+   - Den Haken bei **„Auto Confirm User“** setzen.
+
+5. **Admin freischalten**
+   - Im **SQL Editor** folgende Zeile ausführen und dabei deine E-Mail-Adresse einsetzen:
+     ```sql
+     insert into public.admins (user_id)
+     select id from auth.users where email = 'deine@email.de';
+     ```
+   - Für weitere Admins wiederholst du die Schritte 4 und 5.
+
+6. **Zugangsdaten kopieren**
+   - Unter **Project Settings → API** (bzw. **Connect** oben im Projekt) kopierst du:
+     - die **Project URL**, z. B. `https://abcdefgh.supabase.co`
+     - den **anon public** bzw. **publishable** Key
+   - Beides trägst du in die Datei **`config.js`** ein. Dort kannst du auch den Titel ändern.
+   - ⚠️ **Niemals** den `service_role`- bzw. `secret`-Key verwenden! Der anon-/publishable-Key darf öffentlich sein. Die Daten sind durch die Regeln in `schema.sql` geschützt.
+
+### Teil B – GitHub Pages (Webseite)
+
+7. **Repository anlegen**
+   - Auf <https://github.com> registrieren und **New repository** wählen.
+   - Name z. B. `workshop-anmeldung`, Sichtbarkeit **Public**. Für GitHub Pages mit einem kostenlosen Konto ist das nötig.
+
+8. **Dateien hochladen**
+   - Im neuen Repository auf **„uploading an existing file“** klicken.
+   - Den **Inhalt** des Projektordners hineinziehen: `index.html`, `dashboard.html`, `admin.html`, `config.js` und den Ordner `assets` (den Ordner `supabase` musst du nicht hochladen).
+   - Mit **Commit changes** bestätigen.
+
+9. **Pages einschalten**
+   - Unter **Settings → Pages → Source** *Deploy from a branch* wählen, dann Branch `main` und Ordner `/ (root)`, und auf **Save** klicken.
+   - Nach 1–2 Minuten ist die App erreichbar unter
+     **`https://DEIN-GITHUB-NAME.github.io/workshop-anmeldung/`**
+
+10. **Fertig**
+    - Öffne `…/admin.html`, melde dich an und lege die Angebote an.
+    - Mit „Aushang mit QR-Code drucken“ bekommst du einen Aushang für Besucher.
+
+---
+
+## Gut zu wissen
+
+- **Pausierung (Gratis-Tarif):** Supabase pausiert kostenlose Projekte nach etwa **7 Tagen ohne Nutzung**. Mit einem Klick auf *Restore project* im Supabase-Dashboard ist es wieder aktiv. Prüfe das am besten 1–2 Tage vor jeder Veranstaltung.
+- **Doppel-Anmeldungen** werden über eine zufällige, anonyme Geräte-Kennung im Browser verhindert. Wer ein privates Fenster nutzt oder die Browserdaten löscht, kann sich erneut anmelden. Für unverbindliche Anmeldungen reicht das in der Regel.
+- **Datenschutz:** Es werden keine personenbezogenen Daten der Besucher gespeichert, nur die anonyme Kennung und der Zeitpunkt. Supabase speichert Admin-E-Mail-Adressen. Kläre den Einsatz trotzdem kurz mit der Schulleitung bzw. dem Datenschutzbeauftragten ab.
+- **Nach dem Event:** Im Admin-Bereich unter „Datenbank leeren“ kannst du alle Anmeldungen oder alles löschen.
+- **Änderungen** an `config.js` usw. lädst du einfach erneut auf GitHub hoch. Nach etwa einer Minute ist die Seite aktualisiert.
+
+## Projektstruktur
+
+```
+index.html          Besucherseite
+dashboard.html      Belegungs-Dashboard
+admin.html          Admin-Bereich
+config.js           ← Supabase-Zugangsdaten eintragen
+assets/style.css    Gestaltung
+assets/app.js       gemeinsame Logik
+assets/vendor/      supabase-js 2.49.4 und qrcode-generator 1.4.4 (MIT-Lizenz), lokal eingebunden
+supabase/schema.sql Datenbank-Setup inkl. Zugriffsregeln
+```

@@ -1,0 +1,81 @@
+// Gemeinsame Hilfsfunktionen für alle Seiten
+const CFG = window.APP_CONFIG || {};
+
+function configOk() {
+  return CFG.SUPABASE_URL && CFG.SUPABASE_KEY &&
+    !CFG.SUPABASE_URL.includes("DEIN-PROJEKT") && !CFG.SUPABASE_KEY.startsWith("DEIN-");
+}
+
+const db = configOk()
+  ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY)
+  : null;
+
+function setupHinweis(el) {
+  el.innerHTML = `<div class="card"><strong>Noch nicht eingerichtet.</strong>
+    <p class="muted" style="margin-bottom:0">Bitte in <code>config.js</code> die Supabase-Adresse und den
+    Schlüssel eintragen (siehe README).</p></div>`;
+}
+
+// Anonyme Geräte-Kennung (verhindert Doppel-Anmeldungen)
+const GERAET = (() => {
+  const KEY = "anmeldung-geraet";
+  try {
+    const v = localStorage.getItem(KEY);
+    if (v && /^[a-f0-9]{32}$/.test(v)) return v;
+  } catch (_) {}
+  const b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  const id = Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+  try { localStorage.setItem(KEY, id); } catch (_) {}
+  return id;
+})();
+
+// Fehler aus Supabase in verständliche Meldungen übersetzen
+function meldung(err) {
+  const m = (err && err.message) || String(err);
+  if (/fetch|network|Load failed/i.test(m)) return "Keine Verbindung. Bitte Internet prüfen.";
+  if (/JWT|row-level security|permission denied/i.test(m)) return "Keine Berechtigung – bitte neu anmelden.";
+  return m;
+}
+
+// Ruft eine Datenbankfunktion auf und wirft bei Fehlern
+async function rpc(name, args) {
+  const { data, error } = await db.rpc(name, args);
+  if (error) throw error;
+  return data;
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// Farbcodierung: grün < 70 %, gelb 70–99 %, rot ab 100 %
+function status(pct) {
+  if (pct > 100) return { k: "voll", t: "Überbucht" };
+  if (pct >= 100) return { k: "voll", t: "Voll" };
+  if (pct >= 70) return { k: "knapp", t: "Fast voll" };
+  return { k: "frei", t: "Plätze frei" };
+}
+
+function zeit(e) {
+  return e.ende ? `${e.start}–${e.ende} Uhr` : `${e.start} Uhr`;
+}
+
+let toastTimer;
+function toast(msg) {
+  let el = document.querySelector(".toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.className = "toast";
+    el.setAttribute("role", "status");
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  if (CFG.TITEL) document.querySelectorAll("[data-titel]").forEach(el => el.textContent = CFG.TITEL);
+});

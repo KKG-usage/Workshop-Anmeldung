@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anmeldung – Workshops & Performances</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+  <h1 data-titel>Workshops &amp; Performances</h1>
+  <p class="sub">Tippe auf „Anmelden“, um zu zeigen, dass du kommen möchtest.</p>
+
+  <div class="notice">
+    Die Anmeldung ist <strong>unverbindlich</strong> und ohne persönliche Daten.
+    Sie hilft uns, die Belegung einzuschätzen. Du kannst dich jederzeit wieder abmelden.
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button data-f="alle" class="active">Alle</button>
+    <button data-f="Workshop">Workshops</button>
+    <button data-f="Performance">Performances</button>
+    <button data-f="meine">Meine Anmeldungen</button>
+  </div>
+
+  <div class="list" id="list"><p class="muted">Lade …</p></div>
+</div>
+
+<script src="config.js"></script>
+<script src="assets/vendor/supabase-2.49.4.js"></script>
+<script src="assets/app.js"></script>
+<script>
+let angebote = [];
+let filter = "alle";
+const busy = new Set();
+const list = document.getElementById("list");
+
+function render() {
+  const items = angebote.filter(e =>
+    filter === "alle" ? true : filter === "meine" ? e.ich : e.typ === filter);
+
+  if (!items.length) {
+    list.innerHTML = `<p class="muted">${filter === "meine"
+      ? "Du bist noch für nichts angemeldet."
+      : "Zurzeit gibt es hier keine Angebote."}</p>`;
+    return;
+  }
+
+  list.innerHTML = items.map(e => {
+    const s = status(e.belegung);
+    const w = Math.min(e.belegung, 100);
+    const hinweis = e.belegung >= 100 && !e.ich
+      ? `<div class="small muted" style="margin-top:6px">Schon voll – eine unverbindliche Anmeldung ist trotzdem möglich.</div>` : "";
+    return `
+    <article class="card ${e.ich ? "mine" : ""}">
+      <div class="event-head">
+        <div>
+          <h3 class="event-title">${esc(e.name)}</h3>
+          <div class="meta">${esc(zeit(e))}${e.ort ? " · " + esc(e.ort) : ""}</div>
+        </div>
+        <span class="badge">${esc(e.typ)}</span>
+      </div>
+      ${e.beschreibung ? `<p class="desc">${esc(e.beschreibung)}</p>` : ""}
+      <div class="bar"><span class="${s.k}" style="width:${w}%"></span></div>
+      <div class="row">
+        <span class="small"><span class="badge status ${s.k}">${s.t}</span>
+          &nbsp;${e.angemeldet} / ${e.kapazitaet} angemeldet</span>
+        <span>
+          ${e.ich ? `<span class="check">✓ Angemeldet</span>&nbsp;
+            <button class="secondary" data-ab="${e.id}" ${busy.has(e.id) ? "disabled" : ""}>Abmelden</button>`
+          : `<button data-an="${e.id}" ${busy.has(e.id) ? "disabled" : ""}>Anmelden</button>`}
+        </span>
+      </div>
+      ${hinweis}
+    </article>`;
+  }).join("");
+}
+
+async function load() {
+  try {
+    angebote = await rpc("angebote_mit_belegung", { p_geraet: GERAET });
+    render();
+  } catch (e) {
+    if (!angebote.length) list.innerHTML = `<p class="err">${esc(meldung(e))}</p>`;
+    else toast(meldung(e));
+  }
+}
+
+list.addEventListener("click", async ev => {
+  const an = ev.target.closest("[data-an]");
+  const ab = ev.target.closest("[data-ab]");
+  const id = an?.dataset.an || ab?.dataset.ab;
+  if (!id || busy.has(id)) return;
+  busy.add(id); render();
+  try {
+    await rpc(an ? "anmelden" : "abmelden", { p_angebot: id, p_geraet: GERAET });
+    toast(an ? "Du bist angemeldet." : "Du bist abgemeldet.");
+  } catch (e) {
+    toast(meldung(e));
+  } finally {
+    busy.delete(id);
+    await load();
+  }
+});
+
+document.getElementById("tabs").addEventListener("click", ev => {
+  const b = ev.target.closest("button");
+  if (!b) return;
+  filter = b.dataset.f;
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x === b));
+  render();
+});
+
+if (!db) setupHinweis(list);
+else { load(); setInterval(load, 60000); }
+</script>
+</body>
+</html>

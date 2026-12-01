@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin – Anmeldung</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .wrap { max-width: 1000px; }
+  .danger-zone { border-color: var(--voll); }
+  #anmeldungen td.geraet { font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
+  .share { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .qr { background: #fff; padding: 8px; border-radius: 8px; line-height: 0; }
+  .qr svg { width: 120px; height: 120px; }
+  .head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+  a.btn.secondary { background: transparent; color: var(--text); border-color: var(--line); }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+
+  <!-- Login -->
+  <section id="login" hidden>
+    <h1>Admin-Bereich</h1>
+    <p class="sub">Bitte mit deinem Admin-Konto anmelden.</p>
+    <form id="loginForm" class="card" style="max-width:400px">
+      <label for="email">E-Mail</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="pw" style="margin-top:10px">Passwort</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <div class="err" id="loginErr"></div>
+      <button type="submit" style="margin-top:6px">Anmelden</button>
+    </form>
+  </section>
+
+  <!-- Admin -->
+  <section id="main" hidden>
+    <div class="row">
+      <h1>Admin-Bereich</h1>
+      <div class="head-actions">
+        <a class="btn secondary" href="dashboard.html" target="_blank">Dashboard öffnen</a>
+        <button class="secondary" id="logout">Abmelden</button>
+      </div>
+    </div>
+    <p class="small muted" id="who" style="margin:0 0 12px"></p>
+
+    <div class="card share">
+      <div class="qr" id="qr"></div>
+      <div style="flex:1;min-width:220px">
+        <strong>Link für Besucher</strong>
+        <div style="margin:6px 0"><code id="link"></code></div>
+        <div class="head-actions">
+          <button class="small secondary" id="copyLink">Link kopieren</button>
+          <button class="small secondary" id="printQr">Aushang mit QR-Code drucken</button>
+        </div>
+      </div>
+    </div>
+
+    <h2 id="formTitle">Neues Angebot anlegen</h2>
+    <form id="eventForm" class="card">
+      <div class="grid">
+        <div class="full"><label for="f-name">Name *</label><input id="f-name" maxlength="120" required></div>
+        <div><label for="f-typ">Typ *</label>
+          <select id="f-typ"><option>Workshop</option><option>Performance</option></select></div>
+        <div><label for="f-start">Beginn *</label><input id="f-start" type="time" required></div>
+        <div><label for="f-ende">Ende</label><input id="f-ende" type="time"></div>
+        <div><label for="f-kap">Kapazität (Plätze) *</label><input id="f-kap" type="number" min="1" max="100000" required></div>
+        <div><label for="f-ort">Ort / Raum</label><input id="f-ort" maxlength="120"></div>
+        <div class="full"><label for="f-beschr">Beschreibung</label><textarea id="f-beschr" maxlength="1000"></textarea></div>
+      </div>
+      <div class="err" id="formErr"></div>
+      <div class="row" style="justify-content:flex-start">
+        <button type="submit" id="saveBtn">Anlegen</button>
+        <button type="button" class="secondary" id="cancelEdit" hidden>Abbrechen</button>
+      </div>
+    </form>
+
+    <h2>Angebote</h2>
+    <div class="card table-scroll">
+      <table>
+        <thead><tr><th>Uhrzeit</th><th>Name</th><th>Ort</th><th>Belegung</th><th></th></tr></thead>
+        <tbody id="angebote"></tbody>
+      </table>
+    </div>
+
+    <h2>Anmeldungen</h2>
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <select id="regFilter" style="max-width:320px"></select>
+        <span class="small muted" id="regCount"></span>
+      </div>
+      <div class="table-scroll">
+        <table id="anmeldungen">
+          <thead><tr><th>Zeit</th><th>Angebot</th><th>Gerät</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2>Datenbank leeren</h2>
+    <div class="card danger-zone">
+      <p style="margin-top:0">Vorsicht – das lässt sich nicht rückgängig machen.</p>
+      <div class="row" style="justify-content:flex-start">
+        <button class="danger" id="resetRegs">Alle Anmeldungen löschen</button>
+        <button class="danger" id="resetAll">Alles löschen (inkl. Angebote)</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="config.js"></script>
+<script src="assets/vendor/supabase-2.49.4.js"></script>
+<script src="assets/vendor/qrcode-1.4.4.js"></script>
+<script src="assets/app.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let angebote = [], anmeldungen = [];
+let editId = null;
+const besucherLink = new URL("./", location.href).href;
+
+function show(loggedIn) {
+  $("login").hidden = loggedIn;
+  $("main").hidden = !loggedIn;
+}
+
+function qrSvg(text, cell) {
+  const q = qrcode(0, "M");
+  q.addData(text);
+  q.make();
+  return q.createSvgTag({ cellSize: cell, margin: 0, scalable: true });
+}
+
+async function checkSession() {
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) return show(false);
+  const admin = await rpc("ist_admin").catch(() => false);
+  if (!admin) {
+    await db.auth.signOut();
+    $("loginErr").textContent = "Dieses Konto ist kein Admin (siehe README, Schritt „Admin freischalten“).";
+    return show(false);
+  }
+  $("who").textContent = "Angemeldet als " + session.user.email;
+  show(true);
+  load();
+}
+
+async function load() {
+  try {
+    const [a, r] = await Promise.all([
+      rpc("angebote_mit_belegung", { p_geraet: null }),
+      db.from("anmeldungen").select("id, angebot_id, geraet, zeit").order("zeit", { ascending: false })
+        .then(({ data, error }) => { if (error) throw error; return data; }),
+    ]);
+    angebote = a; anmeldungen = r;
+    render();
+  } catch (e) { toast(meldung(e)); }
+}
+
+function render() {
+  $("angebote").innerHTML = angebote.map(e => {
+    const s = status(e.belegung);
+    return `<tr>
+      <td style="white-space:nowrap">${esc(zeit(e))}</td>
+      <td><strong>${esc(e.name)}</strong><div class="small muted">${esc(e.typ)}</div></td>
+      <td>${esc(e.ort || "–")}</td>
+      <td style="white-space:nowrap"><span class="badge status ${s.k}">${e.belegung} %</span>
+        <span class="small">${e.angemeldet} / ${e.kapazitaet}</span></td>
+      <td><div class="actions">
+        <button class="small secondary" data-edit="${e.id}">Bearbeiten</button>
+        <button class="small danger" data-del="${e.id}">Löschen</button>
+      </div></td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="5" class="muted">Noch keine Angebote – lege oben das erste an.</td></tr>`;
+
+  const sel = $("regFilter");
+  const cur = sel.value || "alle";
+  sel.innerHTML = `<option value="alle">Alle Angebote</option>` +
+    angebote.map(e => `<option value="${e.id}">${esc(e.start + " · " + e.name)}</option>`).join("");
+  sel.value = angebote.some(e => e.id === cur) ? cur : "alle";
+  renderRegs();
+}
+
+function renderRegs() {
+  const f = $("regFilter").value;
+  const names = Object.fromEntries(angebote.map(e => [e.id, e.name]));
+  const regs = anmeldungen.filter(r => f === "alle" || r.angebot_id === f);
+  $("regCount").textContent = `${regs.length} Anmeldung${regs.length === 1 ? "" : "en"}`;
+  document.querySelector("#anmeldungen tbody").innerHTML = regs.map(r => `<tr>
+      <td style="white-space:nowrap">${new Date(r.zeit).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
+      <td>${esc(names[r.angebot_id] || "?")}</td>
+      <td class="geraet" title="Anonyme Geräte-Kennung">${esc(r.geraet.slice(0, 8))}</td>
+      <td><div class="actions"><button class="small danger" data-delreg="${r.id}">Löschen</button></div></td>
+    </tr>`).join("") || `<tr><td colspan="4" class="muted">Keine Anmeldungen.</td></tr>`;
+}
+
+function resetForm() {
+  editId = null;
+  $("eventForm").reset();
+  $("formTitle").textContent = "Neues Angebot anlegen";
+  $("saveBtn").textContent = "Anlegen";
+  $("cancelEdit").hidden = true;
+  $("formErr").textContent = "";
+}
+
+function startEdit(id) {
+  const e = angebote.find(x => x.id === id);
+  if (!e) return;
+  editId = id;
+  $("f-name").value = e.name;
+  $("f-typ").value = e.typ;
+  $("f-start").value = e.start;
+  $("f-ende").value = e.ende || "";
+  $("f-kap").value = e.kapazitaet;
+  $("f-ort").value = e.ort || "";
+  $("f-beschr").value = e.beschreibung || "";
+  $("formTitle").textContent = "Angebot bearbeiten";
+  $("saveBtn").textContent = "Speichern";
+  $("cancelEdit").hidden = false;
+  $("formTitle").scrollIntoView({ behavior: "smooth" });
+}
+
+// ---------- Ereignisse ----------
+
+$("loginForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  $("loginErr").textContent = "";
+  const { error } = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pw").value });
+  if (error) {
+    $("loginErr").textContent = /invalid/i.test(error.message) ? "E-Mail oder Passwort falsch." : meldung(error);
+    return;
+  }
+  $("pw").value = "";
+  checkSession();
+});
+
+$("logout").addEventListener("click", async () => {
+  await db.auth.signOut();
+  show(false);
+});
+
+$("eventForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  $("formErr").textContent = "";
+  const row = {
+    name: $("f-name").value.trim(),
+    typ: $("f-typ").value,
+    start: $("f-start").value,
+    ende: $("f-ende").value || null,
+    kapazitaet: parseInt($("f-kap").value, 10),
+    ort: $("f-ort").value.trim(),
+    beschreibung: $("f-beschr").value.trim(),
+  };
+  if (!row.name) return $("formErr").textContent = "Bitte einen Namen angeben.";
+  if (!(row.kapazitaet >= 1)) return $("formErr").textContent = "Die Kapazität muss mindestens 1 sein.";
+  const q = editId
+    ? db.from("angebote").update(row).eq("id", editId)
+    : db.from("angebote").insert(row);
+  const { error } = await q;
+  if (error) return $("formErr").textContent = meldung(error);
+  toast(editId ? "Gespeichert." : "Angebot angelegt.");
+  resetForm();
+  load();
+});
+$("cancelEdit").addEventListener("click", resetForm);
+
+$("angebote").addEventListener("click", async ev => {
+  const ed = ev.target.closest("[data-edit]");
+  if (ed) return startEdit(ed.dataset.edit);
+  const del = ev.target.closest("[data-del]");
+  if (!del) return;
+  const e = angebote.find(x => x.id === del.dataset.del);
+  if (!confirm(`„${e.name}“ und alle ${e.angemeldet} Anmeldungen dazu löschen?`)) return;
+  const { error } = await db.from("angebote").delete().eq("id", e.id);
+  if (error) toast(meldung(error));
+  else { if (editId === e.id) resetForm(); toast("Angebot gelöscht."); }
+  load();
+});
+
+$("regFilter").addEventListener("change", renderRegs);
+document.querySelector("#anmeldungen").addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-delreg]");
+  if (!b) return;
+  const { error } = await db.from("anmeldungen").delete().eq("id", b.dataset.delreg);
+  toast(error ? meldung(error) : "Anmeldung gelöscht.");
+  load();
+});
+
+$("resetRegs").addEventListener("click", async () => {
+  if (!confirm("Wirklich ALLE Anmeldungen löschen? Die Angebote bleiben erhalten.")) return;
+  try { await rpc("zuruecksetzen", { p_alles: false }); toast("Alle Anmeldungen gelöscht."); }
+  catch (e) { toast(meldung(e)); }
+  load();
+});
+$("resetAll").addEventListener("click", async () => {
+  if (!confirm("Wirklich ALLES löschen – alle Angebote und alle Anmeldungen?")) return;
+  if (prompt("Zur Bestätigung bitte LÖSCHEN eintippen:") !== "LÖSCHEN") return;
+  try { await rpc("zuruecksetzen", { p_alles: true }); resetForm(); toast("Datenbank geleert."); }
+  catch (e) { toast(meldung(e)); }
+  load();
+});
+
+$("copyLink").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(besucherLink); toast("Link kopiert."); }
+  catch (_) { toast("Kopieren nicht möglich – bitte Link markieren."); }
+});
+
+$("printQr").addEventListener("click", () => {
+  const w = window.open("", "_blank");
+  if (!w) return toast("Bitte Pop-ups erlauben.");
+  w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Aushang</title>
+    <style>body{font-family:system-ui,"Segoe UI",sans-serif;text-align:center;padding:40px;color:#111;background:#fff}
+    h1{font-size:40px;margin:0 0 12px}p{font-size:22px}svg{width:340px;height:340px;margin:24px auto;display:block}
+    code{font-size:18px;word-break:break-all}</style></head><body>
+    <h1>${esc(CFG.TITEL || "Workshops & Performances")}</h1>
+    <p>Scanne den Code und melde dich unverbindlich an – ganz ohne persönliche Daten.</p>
+    ${qrSvg(besucherLink, 10)}
+    <code>${esc(besucherLink)}</code>
+    <script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.close();
+});
+
+// ---------- Start ----------
+
+if (!db) setupHinweis($("app"));
+else {
+  $("link").textContent = besucherLink;
+  $("qr").innerHTML = qrSvg(besucherLink, 4);
+  checkSession();
+  db.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT") show(false); });
+  setInterval(() => { if (!$("main").hidden && !editId) load(); }, 60000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard – Belegung</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  /* Dashboard ist immer dunkel – gut lesbar auf Beamer/Bildschirm */
+  :root {
+    --bg: #101216; --card: #1a1d23; --text: #f1f3f6; --muted: #9aa1ad; --line: #2a2e36;
+    --frei: #3cc47c; --knapp: #f0b429; --voll: #f05d5d; --track: #2a2e36;
+  }
+  body { font-size: clamp(15px, 1.3vw, 24px); }
+  .wrap { max-width: 1500px; padding: 2.2vh 2.5vw; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 2vh; }
+  header h1 { font-size: 2em; margin: 0; }
+  .clock { font-size: 2em; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .info { color: var(--muted); font-size: .85em; }
+  .offline { color: var(--voll); font-weight: 600; }
+  table { font-size: 1em; }
+  th { font-size: .75em; padding: .6em .5em; }
+  td { padding: .75em .5em; }
+  td.time { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+  td.name { font-weight: 600; }
+  td.name .small { font-weight: 400; color: var(--muted); }
+  td.belegung { width: 34%; min-width: 180px; }
+  .bar { height: .8em; margin: 0 0 .35em; }
+  .nums { font-variant-numeric: tabular-nums; font-size: .9em; color: var(--muted); }
+  tr.st-voll td:first-child { box-shadow: inset 6px 0 0 var(--voll); }
+  tr.st-knapp td:first-child { box-shadow: inset 6px 0 0 var(--knapp); }
+  tr.st-frei td:first-child { box-shadow: inset 6px 0 0 var(--frei); }
+  td:first-child { padding-left: 1em; }
+  .badge { font-size: .8em; }
+  .legend { display: flex; gap: 1.2em; flex-wrap: wrap; margin-top: 2vh; color: var(--muted); font-size: .85em; }
+  .dot { display: inline-block; width: .8em; height: .8em; border-radius: 50%; margin-right: .35em; vertical-align: -.05em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Belegung</h1>
+      <div class="info" id="info">Lade …</div>
+    </div>
+    <div class="clock" id="clock"></div>
+  </header>
+
+  <div id="content" class="card table-scroll" style="padding:0">
+    <table>
+      <thead><tr><th>Uhrzeit</th><th>Angebot</th><th>Ort</th><th>Belegung</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <div class="legend">
+    <span><span class="dot" style="background:var(--frei)"></span>unter 70 %</span>
+    <span><span class="dot" style="background:var(--knapp)"></span>70–99 %</span>
+    <span><span class="dot" style="background:var(--voll)"></span>100 % und mehr</span>
+    <span>Aktualisiert sich jede Minute automatisch.</span>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="assets/vendor/supabase-2.49.4.js"></script>
+<script src="assets/app.js"></script>
+<script>
+function tick() {
+  document.getElementById("clock").textContent =
+    new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+}
+
+async function load() {
+  const info = document.getElementById("info");
+  try {
+    const angebote = await rpc("angebote_mit_belegung", { p_geraet: null });
+    document.getElementById("rows").innerHTML = angebote.map(e => {
+      const s = status(e.belegung);
+      return `<tr class="st-${s.k}">
+        <td class="time">${esc(e.start)}${e.ende ? "–" + esc(e.ende) : ""}</td>
+        <td class="name">${esc(e.name)}<div class="small">${esc(e.typ)}</div></td>
+        <td>${esc(e.ort || "–")}</td>
+        <td class="belegung">
+          <div class="bar"><span class="${s.k}" style="width:${Math.min(e.belegung, 100)}%"></span></div>
+          <div class="nums">${e.angemeldet} / ${e.kapazitaet} · ${e.belegung} %</div>
+        </td>
+        <td><span class="badge status ${s.k}">${s.t}</span></td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="5" class="muted" style="padding:2em">Noch keine Angebote angelegt.</td></tr>`;
+    info.textContent = "Stand: " + new Date().toLocaleTimeString("de-DE");
+  } catch (e) {
+    info.innerHTML = `<span class="offline">${esc(meldung(e))}</span> – neuer Versuch in einer Minute`;
+  }
+}
+
+tick(); setInterval(tick, 1000);
+if (!db) { setupHinweis(document.getElementById("content")); document.getElementById("info").textContent = ""; }
+else { load(); setInterval(load, 60000); }
+</script>
+</body>
+</html>
