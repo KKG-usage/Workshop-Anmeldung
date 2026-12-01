@@ -9,7 +9,7 @@
 //  NIEMALS den "service_role"/"secret" Schlüssel hier eintragen!
 // =====================================================================
 window.APP_CONFIG = {
-  SUPABASE_URL: "https://DEIN-PROJEKT.supabase.co",
+  SUPABASE_URL: "https://hmpjgsgxbhhrnsirvaov.supabase.co",
   SUPABASE_KEY: "DEIN-ANON-ODER-PUBLISHABLE-KEY",
 
   // Optional: Titel, der oben auf den Seiten steht
