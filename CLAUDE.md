@@ -30,6 +30,7 @@ Unverbindliche Anmeldung zu Workshops und Performances, z. B. für einen Projekt
 
 ## Aufbau
 - Statische Seiten ohne Build-Schritt.
+- **Cache:** GitHub Pages lässt Dateien ca. 10 Min. zwischenspeichern. `style.css`, `config.js` und `app.js` werden deshalb mit `?v=N` eingebunden, derzeit `v=4`. Bei JEDER Änderung an diesen Dateien `N` in allen drei HTML-Dateien erhöhen, z. B. mit `sed -i 's/?v=4/?v=5/g' index.html dashboard.html admin.html`. Sonst sehen Nutzer kurzzeitig Fehler wie „typLabel is not defined“, weil neues HTML auf alte JS-Dateien trifft.
 - `assets/app.js`: gemeinsame Logik (Supabase-Client `db`, `GERAET`, `rpc()`, `status()`, `esc()`, `toast()`, `titel()`, `typLabel()`).
 - `config.js`:
   - `TITEL` lautet aktuell „Karlsfest {jahr}“; `{jahr}` = aktuelles Jahr.
