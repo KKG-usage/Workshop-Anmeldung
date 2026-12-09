@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Admin – Anmeldung</title>
-<link rel="stylesheet" href="assets/style.css?v=4">
+<link rel="stylesheet" href="assets/style.css?v=5">
 <style>
   .wrap { max-width: 1000px; }
   .danger-zone { border-color: var(--voll); }
@@ -102,6 +102,29 @@
       </div>
     </div>
 
+    <h2>Schutz gegen Missbrauch</h2>
+    <form id="limitForm" class="card">
+      <label for="f-max">Höchstzahl Anmeldungen pro Gerät</label>
+      <div class="row" style="justify-content:flex-start;flex-wrap:wrap">
+        <input id="f-max" type="number" min="1" max="1000" placeholder="unbegrenzt" style="max-width:160px">
+        <button type="submit" class="small">Speichern</button>
+      </div>
+      <p class="small muted" style="margin-bottom:0">Gezählt werden nur Angebote, die noch nicht vorbei sind. Leer lassen = keine Begrenzung.
+        Außerdem gilt immer: höchstens 10 An- oder Abmeldungen pro Gerät und Minute.</p>
+    </form>
+
+    <h3>Geräte mit den meisten Anmeldungen</h3>
+    <div class="card">
+      <p class="small muted" style="margin-top:0">Jede Zeile ist ein Handy oder Computer (anonyme Kennung).
+        <span class="badge status voll">auffällig</span> = Höchstzahl erreicht oder viele Anmeldungen in wenigen Minuten.</p>
+      <div class="table-scroll">
+        <table id="geraete">
+          <thead><tr><th>Gerät</th><th>Anmeldungen</th><th>Zeitraum</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
     <h2>Datenbank leeren</h2>
     <div class="card danger-zone">
       <p style="margin-top:0">Vorsicht – das lässt sich nicht rückgängig machen.</p>
@@ -113,13 +136,14 @@
   </section>
 </div>
 
-<script src="config.js?v=4"></script>
+<script src="config.js?v=5"></script>
 <script src="assets/vendor/supabase-2.49.4.js"></script>
 <script src="assets/vendor/qrcode-1.4.4.js"></script>
-<script src="assets/app.js?v=4"></script>
+<script src="assets/app.js?v=5"></script>
 <script>
 const $ = id => document.getElementById(id);
 let angebote = [], anmeldungen = [];
+let maxProGeraet = null;
 let editId = null;
 let letztesDatum = null;  // neues Angebot übernimmt das zuletzt verwendete Datum
 const besucherLink = new URL("./", location.href).href;
@@ -152,12 +176,16 @@ async function checkSession() {
 
 async function load() {
   try {
-    const [a, r] = await Promise.all([
+    const [a, r, e] = await Promise.all([
       rpc("angebote_mit_belegung", { p_geraet: null, p_alle: true }),
       db.from("anmeldungen").select("id, angebot_id, geraet, zeit").order("zeit", { ascending: false })
         .then(({ data, error }) => { if (error) throw error; return data; }),
+      db.from("einstellungen").select("max_pro_geraet").eq("id", 1).maybeSingle()
+        .then(({ data, error }) => { if (error) throw error; return data; }),
     ]);
     angebote = a; anmeldungen = r;
+    maxProGeraet = e ? e.max_pro_geraet : null;
+    if (document.activeElement !== $("f-max")) $("f-max").value = maxProGeraet ?? "";
     render();
   } catch (e) { toast(meldung(e)); }
 }
@@ -186,6 +214,28 @@ function render() {
     angebote.map(e => `<option value="${e.id}">${esc(datumText(e.datum, true) + " " + e.start + " · " + e.name)}</option>`).join("");
   sel.value = angebote.some(e => e.id === cur) ? cur : "alle";
   renderRegs();
+  renderGeraete();
+}
+
+// Anmeldungen nach Gerät zusammenfassen, auffällige zuerst
+function renderGeraete() {
+  const g = {};
+  for (const r of anmeldungen) (g[r.geraet] ||= []).push(new Date(r.zeit));
+  const grenze = maxProGeraet || 5;
+  const zeilen = Object.entries(g).map(([id, zeiten]) => {
+    zeiten.sort((x, y) => x - y);
+    // viele Anmeldungen kurz hintereinander: mind. 5 innerhalb von 2 Minuten
+    let schnell = false;
+    for (let i = 4; i < zeiten.length; i++) if (zeiten[i] - zeiten[i - 4] <= 120000) schnell = true;
+    return { id, n: zeiten.length, von: zeiten[0], bis: zeiten[zeiten.length - 1], auffaellig: zeiten.length >= grenze || schnell };
+  }).sort((x, y) => (y.auffaellig - x.auffaellig) || (y.n - x.n)).slice(0, 30);
+  const fmt = d => d.toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  document.querySelector("#geraete tbody").innerHTML = zeilen.map(z => `<tr>
+      <td><span style="font-family:ui-monospace,Consolas,monospace;font-size:.85rem">${esc(z.id.slice(0, 8))}</span>${z.auffaellig ? ` <span class="badge status voll">auffällig</span>` : ""}</td>
+      <td>${z.n}</td>
+      <td class="small" style="white-space:nowrap">${z.n > 1 ? fmt(z.von) + " – " + fmt(z.bis) : fmt(z.von)}</td>
+      <td><div class="actions"><button class="small danger" data-delgeraet="${esc(z.id)}">Alle ${z.n} löschen</button></div></td>
+    </tr>`).join("") || `<tr><td colspan="4" class="muted">Noch keine Anmeldungen.</td></tr>`;
 }
 
 function renderRegs() {
@@ -297,6 +347,28 @@ document.querySelector("#anmeldungen").addEventListener("click", async ev => {
   if (!b) return;
   const { error } = await db.from("anmeldungen").delete().eq("id", b.dataset.delreg);
   toast(error ? meldung(error) : "Anmeldung gelöscht.");
+  load();
+});
+
+$("limitForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const v = $("f-max").value.trim();
+  const wert = v === "" ? null : parseInt(v, 10);
+  if (wert !== null && !(wert >= 1 && wert <= 1000)) return toast("Bitte eine Zahl von 1 bis 1000 eingeben – oder leer lassen.");
+  const { error } = await db.from("einstellungen").update({ max_pro_geraet: wert }).eq("id", 1);
+  toast(error ? meldung(error) : wert ? `Gespeichert: höchstens ${wert} Anmeldungen pro Gerät.` : "Gespeichert: keine Begrenzung.");
+  $("f-max").blur();
+  load();
+});
+
+document.querySelector("#geraete").addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-delgeraet]");
+  if (!b) return;
+  const id = b.dataset.delgeraet;
+  const n = anmeldungen.filter(r => r.geraet === id).length;
+  if (!confirm(`Alle ${n} Anmeldungen von Gerät ${id.slice(0, 8)} löschen?`)) return;
+  const { error } = await db.from("anmeldungen").delete().eq("geraet", id);
+  toast(error ? meldung(error) : "Anmeldungen des Geräts gelöscht.");
   load();
 });
 

@@ -111,7 +111,7 @@ function toast(msg) {
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  toastTimer = setTimeout(() => el.classList.remove("show"), Math.max(2600, msg.length * 60));
 }
 
 document.addEventListener("DOMContentLoaded", () => {

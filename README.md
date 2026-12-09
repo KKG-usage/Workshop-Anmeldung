@@ -87,6 +87,7 @@ Manche Neuerungen brauchen eine Änderung an der Datenbank. Dafür liegt im Ordn
 | Skript | Inhalt |
 |---|---|
 | `update-1-datum-kapazitaet.sql` | Datum für Angebote, Kapazität freiwillig, vergangene Angebote ausblenden und Anmeldung sperren |
+| `update-2-missbrauchsschutz.sql` | Schutz gegen Missbrauch: Höchstzahl an Anmeldungen pro Gerät (im Admin-Bereich einstellbar, Start: 5), Bremse von 10 An-/Abmeldungen pro Minute, Übersicht auffälliger Geräte |
 
 Bei einer **Neueinrichtung** genügt `schema.sql`, denn es enthält bereits alle Updates.
 

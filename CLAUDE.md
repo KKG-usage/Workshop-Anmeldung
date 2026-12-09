@@ -30,7 +30,7 @@ Unverbindliche Anmeldung zu Workshops und Performances, z. B. für einen Projekt
 
 ## Aufbau
 - Statische Seiten ohne Build-Schritt.
-- **Cache:** GitHub Pages lässt Dateien ca. 10 Min. zwischenspeichern. `style.css`, `config.js` und `app.js` werden deshalb mit `?v=N` eingebunden, derzeit `v=4`. Bei JEDER Änderung an diesen Dateien `N` in allen drei HTML-Dateien erhöhen, z. B. mit `sed -i 's/?v=4/?v=5/g' index.html dashboard.html admin.html`. Sonst sehen Nutzer kurzzeitig Fehler wie „typLabel is not defined“, weil neues HTML auf alte JS-Dateien trifft.
+- **Cache:** GitHub Pages lässt Dateien ca. 10 Min. zwischenspeichern. `style.css`, `config.js` und `app.js` werden deshalb mit `?v=N` eingebunden, derzeit `v=5`. Bei JEDER Änderung an diesen Dateien `N` in allen drei HTML-Dateien erhöhen, z. B. mit `sed -i 's/?v=5/?v=6/g' index.html dashboard.html admin.html`. Sonst sehen Nutzer kurzzeitig Fehler wie „typLabel is not defined“, weil neues HTML auf alte JS-Dateien trifft.
 - `assets/app.js`: gemeinsame Logik (Supabase-Client `db`, `GERAET`, `rpc()`, `status()`, `esc()`, `toast()`, `titel()`, `typLabel()`).
 - `config.js`:
   - `TITEL` lautet aktuell „Karlsfest {jahr}“; `{jahr}` = aktuelles Jahr.
@@ -45,6 +45,7 @@ Unverbindliche Anmeldung zu Workshops und Performances, z. B. für einen Projekt
 - Änderungen an `schema.sql` muss die Nutzerin bzw. der Nutzer selbst im Supabase SQL Editor ausführen. In dem Fall immer ein separates, kurzes Migrations-SQL mitliefern: `supabase/update-N-....sql`, idempotent, und in der README-Tabelle eintragen. `schema.sql` enthält immer den Gesamtstand.
 - Reihenfolge bei DB-Änderungen: Das Update-SQL so schreiben, dass die alte Webseite damit weiterläuft. Die neue Webseite erst auf einem Branch pushen und erst nach der Bestätigung „SQL ausgeführt“ nach `main` mergen.
 - Stand der Updates: `update-1-datum-kapazitaet.sql` wurde in Supabase ausgeführt (bestätigt am 2026-12-09) und ist nach `main` gemergt.
+- `update-2-missbrauchsschutz.sql` (Höchstzahl pro Gerät, Bremse, Geräte-Übersicht im Admin): liegt auf Branch `missbrauchsschutz`, wartet auf „SQL ausgeführt“, danach nach `main` mergen.
 
 ## Testen ohne Supabase-Zugang
 Bewährt hat sich:
@@ -54,7 +55,9 @@ Bewährt hat sich:
 
 ## Vorgemerkte Änderungen (nur auf Anweisung umsetzen!)
 - **Dashboard-Seitenwechsel:** Seiten automatisch nach Bildschirmhöhe aufteilen und alle 10 s wechseln, mit Seitenanzeige und Fortschrittsbalken. Optional `?sekunden=N`. Die Daten aktualisieren sich weiterhin jede Minute, danach geht es auf der aktuellen Seite weiter.
-- **Missbrauchsschutz:** Vorschläge (1) Höchstzahl pro Gerät, (3) Zugangscode im QR-Link, (5) Auffälligkeiten im Admin-Bereich mit „alle Anmeldungen eines Geräts löschen“, optional (2) Bremse für An- und Abmelden. Ein Captcha (Turnstile) nur bei echtem Missbrauch.
+- **Missbrauchsschutz:** (1) Höchstzahl, (2) Bremse und (5) Geräte-Übersicht sind umgesetzt (update-2). Noch offen: (3) Zugangscode im QR-Link; ein Captcha (Turnstile) nur bei echtem Missbrauch.
+  - Umsetzung: Tabelle `einstellungen` (eine Zeile, `max_pro_geraet`, NULL = unbegrenzt, Start 5), Tabelle `klicks` + Funktion `bremse()` (10 Aktionen pro Gerät und Minute). Gezählt werden nur Anmeldungen zu Angeboten, die nicht vorbei sind.
+- **Überschneidungen verhindern** (angefragt, Entscheidung offen): Anmeldung ablehnen, wenn sich die Zeit mit einer bestehenden Anmeldung desselben Geräts überschneidet. Offene Fragen: Wie werden Angebote ohne Endzeit behandelt? Gilt das für beide Typen? Soll es im Admin-Bereich ein- und ausschaltbar sein?
 - **DSGVO:** Angeboten wurden eine Seite mit Datenschutzhinweisen und eine Beschreibung für den Datenschutzbeauftragten. Offene Punkte: AVV mit Supabase; GitHub Pages ist der schwächste Punkt (Alternative: Schulserver oder EU-Hoster).
 - Weitere mögliche Ideen, die besprochen, aber nicht beauftragt wurden: weitere Typen (dafür wäre zusätzlich eine SQL-Änderung am CHECK-Constraint nötig), CSV-Export.
 
