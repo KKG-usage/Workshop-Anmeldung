@@ -9,6 +9,8 @@
 <style>
   .wrap { max-width: 1000px; }
   .danger-zone { border-color: var(--voll); }
+  tr.past td { opacity: .5; }
+  tr.past td:last-child { opacity: 1; }
   #anmeldungen td.geraet { font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
   .share { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
   .qr { background: #fff; padding: 8px; border-radius: 8px; line-height: 0; }
@@ -64,9 +66,10 @@
         <div class="full"><label for="f-name">Name *</label><input id="f-name" maxlength="120" required></div>
         <div><label for="f-typ">Typ *</label>
           <select id="f-typ"><option>Workshop</option><option>Performance</option></select></div>
+        <div><label for="f-datum">Datum *</label><input id="f-datum" type="date" required></div>
         <div><label for="f-start">Beginn *</label><input id="f-start" type="time" required></div>
         <div><label for="f-ende">Ende</label><input id="f-ende" type="time"></div>
-        <div><label for="f-kap">Kapazität (Plätze) *</label><input id="f-kap" type="number" min="1" max="100000" required></div>
+        <div><label for="f-kap">Kapazität (Plätze)</label><input id="f-kap" type="number" min="1" max="100000" placeholder="unbegrenzt"></div>
         <div><label for="f-ort">Ort / Raum</label><input id="f-ort" maxlength="120"></div>
         <div class="full"><label for="f-beschr">Beschreibung</label><textarea id="f-beschr" maxlength="1000"></textarea></div>
       </div>
@@ -80,7 +83,7 @@
     <h2>Angebote</h2>
     <div class="card table-scroll">
       <table>
-        <thead><tr><th>Uhrzeit</th><th>Name</th><th>Ort</th><th>Belegung</th><th></th></tr></thead>
+        <thead><tr><th>Termin</th><th>Name</th><th>Ort</th><th>Belegung</th><th></th></tr></thead>
         <tbody id="angebote"></tbody>
       </table>
     </div>
@@ -118,6 +121,7 @@
 const $ = id => document.getElementById(id);
 let angebote = [], anmeldungen = [];
 let editId = null;
+let letztesDatum = null;  // neues Angebot übernimmt das zuletzt verwendete Datum
 const besucherLink = new URL("./", location.href).href;
 
 function show(loggedIn) {
@@ -149,7 +153,7 @@ async function checkSession() {
 async function load() {
   try {
     const [a, r] = await Promise.all([
-      rpc("angebote_mit_belegung", { p_geraet: null }),
+      rpc("angebote_mit_belegung", { p_geraet: null, p_alle: true }),
       db.from("anmeldungen").select("id, angebot_id, geraet, zeit").order("zeit", { ascending: false })
         .then(({ data, error }) => { if (error) throw error; return data; }),
     ]);
@@ -161,12 +165,14 @@ async function load() {
 function render() {
   $("angebote").innerHTML = angebote.map(e => {
     const s = status(e.belegung);
-    return `<tr>
-      <td style="white-space:nowrap">${esc(zeit(e))}</td>
-      <td><strong>${esc(e.name)}</strong><div class="small muted">${esc(e.typ)}</div></td>
+    const markierung = e.vorbei ? ` <span class="badge">vorbei</span>` : e.laeuft ? ` <span class="badge live">läuft</span>` : "";
+    return `<tr class="${e.vorbei ? "past" : ""}">
+      <td style="white-space:nowrap">${esc(datumText(e.datum))}<div class="small muted">${esc(zeit(e))}</div></td>
+      <td><strong>${esc(e.name)}</strong>${markierung}<div class="small muted">${esc(e.typ)}</div></td>
       <td>${esc(e.ort || "–")}</td>
-      <td style="white-space:nowrap"><span class="badge status ${s.k}">${e.belegung} %</span>
-        <span class="small">${e.angemeldet} / ${e.kapazitaet}</span></td>
+      <td style="white-space:nowrap">${e.kapazitaet
+        ? `<span class="badge status ${s.k}">${e.belegung} %</span> <span class="small">${e.angemeldet} / ${e.kapazitaet}</span>`
+        : `<span class="badge status offen">unbegrenzt</span> <span class="small">${e.angemeldet}</span>`}</td>
       <td><div class="actions">
         <button class="small secondary" data-edit="${e.id}">Bearbeiten</button>
         <button class="small danger" data-del="${e.id}">Löschen</button>
@@ -177,7 +183,7 @@ function render() {
   const sel = $("regFilter");
   const cur = sel.value || "alle";
   sel.innerHTML = `<option value="alle">Alle Angebote</option>` +
-    angebote.map(e => `<option value="${e.id}">${esc(e.start + " · " + e.name)}</option>`).join("");
+    angebote.map(e => `<option value="${e.id}">${esc(datumText(e.datum, true) + " " + e.start + " · " + e.name)}</option>`).join("");
   sel.value = angebote.some(e => e.id === cur) ? cur : "alle";
   renderRegs();
 }
@@ -198,6 +204,7 @@ function renderRegs() {
 function resetForm() {
   editId = null;
   $("eventForm").reset();
+  $("f-datum").value = letztesDatum || heuteISO();
   $("formTitle").textContent = "Neues Angebot anlegen";
   $("saveBtn").textContent = "Anlegen";
   $("cancelEdit").hidden = true;
@@ -210,9 +217,10 @@ function startEdit(id) {
   editId = id;
   $("f-name").value = e.name;
   $("f-typ").value = e.typ;
+  $("f-datum").value = e.datum;
   $("f-start").value = e.start;
   $("f-ende").value = e.ende || "";
-  $("f-kap").value = e.kapazitaet;
+  $("f-kap").value = e.kapazitaet ?? "";
   $("f-ort").value = e.ort || "";
   $("f-beschr").value = e.beschreibung || "";
   $("formTitle").textContent = "Angebot bearbeiten";
@@ -246,14 +254,19 @@ $("eventForm").addEventListener("submit", async ev => {
   const row = {
     name: $("f-name").value.trim(),
     typ: $("f-typ").value,
+    datum: $("f-datum").value,
     start: $("f-start").value,
     ende: $("f-ende").value || null,
-    kapazitaet: parseInt($("f-kap").value, 10),
+    kapazitaet: $("f-kap").value.trim() === "" ? null : parseInt($("f-kap").value, 10),
     ort: $("f-ort").value.trim(),
     beschreibung: $("f-beschr").value.trim(),
   };
   if (!row.name) return $("formErr").textContent = "Bitte einen Namen angeben.";
-  if (!(row.kapazitaet >= 1)) return $("formErr").textContent = "Die Kapazität muss mindestens 1 sein.";
+  if (!row.datum) return $("formErr").textContent = "Bitte ein Datum angeben.";
+  if (row.ende && row.ende <= row.start) return $("formErr").textContent = "Das Ende muss nach dem Beginn liegen.";
+  if (row.kapazitaet !== null && !(row.kapazitaet >= 1))
+    return $("formErr").textContent = "Die Kapazität muss mindestens 1 sein – oder leer bleiben (ohne Begrenzung).";
+  letztesDatum = row.datum;
   const q = editId
     ? db.from("angebote").update(row).eq("id", editId)
     : db.from("angebote").insert(row);
@@ -325,6 +338,7 @@ $("printQr").addEventListener("click", () => {
 
 if (!db) setupHinweis($("app"));
 else {
+  $("f-datum").value = heuteISO();
   $("link").textContent = besucherLink;
   $("qr").innerHTML = qrSvg(besucherLink, 4);
   checkSession();

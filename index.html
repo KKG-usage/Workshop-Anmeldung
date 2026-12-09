@@ -46,25 +46,29 @@ function render() {
     return;
   }
 
+  let tag = null;
   list.innerHTML = items.map(e => {
     const s = status(e.belegung);
-    const w = Math.min(e.belegung, 100);
-    const hinweis = e.belegung >= 100 && !e.ich
+    const begrenzt = e.kapazitaet !== null;
+    const hinweis = begrenzt && e.belegung >= 100 && !e.ich
       ? `<div class="small muted" style="margin-top:6px">Schon voll – eine unverbindliche Anmeldung ist trotzdem möglich.</div>` : "";
-    return `
+    const kopf = e.datum !== tag ? `<h2 class="day-head">${esc(datumText(e.datum, true) === datumText(e.datum)
+      ? datumText(e.datum) : datumText(e.datum, true) + " · " + datumText(e.datum))}</h2>` : "";
+    tag = e.datum;
+    return `${kopf}
     <article class="card ${e.ich ? "mine" : ""}">
       <div class="event-head">
         <div>
           <h3 class="event-title">${esc(e.name)}</h3>
           <div class="meta">${esc(zeit(e))}${e.ort ? " · " + esc(e.ort) : ""}</div>
         </div>
-        <span class="badge">${esc(e.typ)}</span>
+        <span>${e.laeuft ? `<span class="badge live">Läuft gerade</span> ` : ""}<span class="badge">${esc(e.typ)}</span></span>
       </div>
       ${e.beschreibung ? `<p class="desc">${esc(e.beschreibung)}</p>` : ""}
-      <div class="bar"><span class="${s.k}" style="width:${w}%"></span></div>
+      ${begrenzt ? `<div class="bar"><span class="${s.k}" style="width:${Math.min(e.belegung, 100)}%"></span></div>` : `<div style="height:12px"></div>`}
       <div class="row">
         <span class="small"><span class="badge status ${s.k}">${s.t}</span>
-          &nbsp;${e.angemeldet} / ${e.kapazitaet} angemeldet</span>
+          &nbsp;${belegungText(e)}</span>
         <span>
           ${e.ich ? `<span class="check">✓ Angemeldet</span>&nbsp;
             <button class="secondary" data-ab="${e.id}" ${busy.has(e.id) ? "disabled" : ""}>Abmelden</button>`

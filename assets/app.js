@@ -49,8 +49,9 @@ function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-// Farbcodierung: grün < 70 %, gelb 70–99 %, rot ab 100 %
+// Farbcodierung: grün < 70 %, gelb 70–99 %, rot ab 100 %; ohne Kapazität neutral
 function status(pct) {
+  if (pct === null || pct === undefined) return { k: "offen", t: "Ohne Begrenzung" };
   if (pct > 100) return { k: "voll", t: "Überbucht" };
   if (pct >= 100) return { k: "voll", t: "Voll" };
   if (pct >= 70) return { k: "knapp", t: "Fast voll" };
@@ -59,6 +60,31 @@ function status(pct) {
 
 function zeit(e) {
   return e.ende ? `${e.start}–${e.ende} Uhr` : `${e.start} Uhr`;
+}
+
+// "2026-12-12" -> "Sa, 12.12.2026" (bzw. "Heute"/"Morgen", wenn kurz = true)
+function datumText(iso, kurz) {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  if (kurz) {
+    const heute = new Date(); heute.setHours(0, 0, 0, 0);
+    const diff = Math.round((dt - heute) / 86400000);
+    if (diff === 0) return "Heute";
+    if (diff === 1) return "Morgen";
+  }
+  return dt.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+// Heutiges Datum als "YYYY-MM-DD" (für Formularfelder)
+function heuteISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// "3 / 20 angemeldet" bzw. "3 angemeldet" ohne Begrenzung
+function belegungText(e) {
+  return e.kapazitaet ? `${e.angemeldet} / ${e.kapazitaet} angemeldet` : `${e.angemeldet} angemeldet`;
 }
 
 let toastTimer;

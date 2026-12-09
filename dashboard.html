@@ -30,6 +30,8 @@
   tr.st-voll td:first-child { box-shadow: inset 6px 0 0 var(--voll); }
   tr.st-knapp td:first-child { box-shadow: inset 6px 0 0 var(--knapp); }
   tr.st-frei td:first-child { box-shadow: inset 6px 0 0 var(--frei); }
+  tr.st-offen td:first-child { box-shadow: inset 6px 0 0 var(--muted); }
+  .badge.live { background: #6f8cff; color: #0d1020; }
   td:first-child { padding-left: 1em; }
   .badge { font-size: .8em; }
   .legend { display: flex; gap: 1.2em; flex-wrap: wrap; margin-top: 2vh; color: var(--muted); font-size: .85em; }
@@ -57,6 +59,7 @@
     <span><span class="dot" style="background:var(--frei)"></span>unter 70 %</span>
     <span><span class="dot" style="background:var(--knapp)"></span>70–99 %</span>
     <span><span class="dot" style="background:var(--voll)"></span>100 % und mehr</span>
+    <span><span class="dot" style="background:var(--track);outline:1px solid var(--muted)"></span>ohne Begrenzung</span>
     <span>Aktualisiert sich jede Minute automatisch.</span>
   </div>
 </div>
@@ -74,19 +77,21 @@ async function load() {
   const info = document.getElementById("info");
   try {
     const angebote = await rpc("angebote_mit_belegung", { p_geraet: null });
+    const mehrereTage = new Set(angebote.map(e => e.datum)).size > 1;
     document.getElementById("rows").innerHTML = angebote.map(e => {
       const s = status(e.belegung);
       return `<tr class="st-${s.k}">
-        <td class="time">${esc(e.start)}${e.ende ? "–" + esc(e.ende) : ""}</td>
-        <td class="name">${esc(e.name)}<div class="small">${esc(e.typ)}</div></td>
+        <td class="time">${mehrereTage ? `<div class="small" style="font-weight:400;color:var(--muted)">${esc(datumText(e.datum, true))}</div>` : ""}${esc(e.start)}${e.ende ? "–" + esc(e.ende) : ""}</td>
+        <td class="name">${esc(e.name)}<div class="small">${esc(e.typ)}${e.laeuft ? ` · <span class="badge live">läuft</span>` : ""}</div></td>
         <td>${esc(e.ort || "–")}</td>
-        <td class="belegung">
-          <div class="bar"><span class="${s.k}" style="width:${Math.min(e.belegung, 100)}%"></span></div>
-          <div class="nums">${e.angemeldet} / ${e.kapazitaet} · ${e.belegung} %</div>
+        <td class="belegung">${e.kapazitaet
+          ? `<div class="bar"><span class="${s.k}" style="width:${Math.min(e.belegung, 100)}%"></span></div>
+             <div class="nums">${e.angemeldet} / ${e.kapazitaet} · ${e.belegung} %</div>`
+          : `<div class="nums" style="font-size:1em">${e.angemeldet} angemeldet</div>`}
         </td>
         <td><span class="badge status ${s.k}">${s.t}</span></td>
       </tr>`;
-    }).join("") || `<tr><td colspan="5" class="muted" style="padding:2em">Noch keine Angebote angelegt.</td></tr>`;
+    }).join("") || `<tr><td colspan="5" class="muted" style="padding:2em">Zurzeit keine anstehenden Angebote.</td></tr>`;
     info.textContent = "Stand: " + new Date().toLocaleTimeString("de-DE");
   } catch (e) {
     info.innerHTML = `<span class="offline">${esc(meldung(e))}</span> – neuer Versuch in einer Minute`;

@@ -67,6 +67,10 @@ h2 { font-size: 1.15rem; margin: 28px 0 12px; }
 .status.frei { background: var(--frei); }
 .status.knapp { background: var(--knapp); color: #1c1600; }
 .status.voll { background: var(--voll); }
+.status.offen { background: var(--track); color: var(--text); }
+.badge.live { background: var(--accent); color: var(--accent-text); }
+.day-head { font-size: 1rem; font-weight: 650; margin: 18px 0 2px; color: var(--muted); }
+.day-head:first-child { margin-top: 0; }
 
 .bar { height: 10px; background: var(--track); border-radius: 999px; overflow: hidden; margin: 12px 0 6px; }
 .bar > span { display: block; height: 100%; border-radius: 999px; transition: width .4s; }

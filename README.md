@@ -11,8 +11,10 @@ Mit dieser Web-App melden sich Besucher unverbindlich für Workshops und Perform
 | `dashboard.html` | Beamer/Bildschirm | Uhrzeit, Name, Ort, Belegung mit Farben, aktualisiert sich jede Minute |
 | `admin.html` | Organisatoren | Angebote anlegen, bearbeiten und löschen; Anmeldungen löschen; Datenbank leeren; QR-Code-Aushang drucken |
 
-Farben: **grün** unter 70 %, **gelb** 70–99 %, **rot** ab 100 % (Überbuchung ist erlaubt).
-Belegung = Anmeldungen ÷ Kapazität.
+Farben: **grün** unter 70 %, **gelb** 70–99 %, **rot** ab 100 % (Überbuchung ist erlaubt), **grau** ohne Begrenzung.
+Belegung = Anmeldungen ÷ Kapazität. Die Kapazität ist freiwillig; ohne Angabe gilt das Angebot als „ohne Begrenzung“.
+
+**Vergangene Angebote:** Sobald die Endzeit erreicht ist (ohne Endzeit: der Beginn), verschwindet ein Angebot von Besucherseite und Dashboard, und Anmeldungen dafür sind nicht mehr möglich. Im Admin-Bereich bleibt es grau mit dem Vermerk „vorbei“ sichtbar. Gerechnet wird in deutscher Zeit.
 
 ---
 
@@ -75,6 +77,16 @@ Belegung = Anmeldungen ÷ Kapazität.
     - Mit „Aushang mit QR-Code drucken“ bekommst du einen Aushang für Besucher.
 
 ---
+
+## Updates der Datenbank
+
+Manche Neuerungen brauchen eine Änderung an der Datenbank. Dafür liegt im Ordner `supabase/` ein Update-Skript, das du **einmalig** im Supabase **SQL Editor** ausführst (Inhalt einfügen und auf **Run** klicken). Bestehende Angebote und Anmeldungen bleiben erhalten.
+
+| Skript | Inhalt |
+|---|---|
+| `update-1-datum-kapazitaet.sql` | Datum für Angebote, Kapazität freiwillig, vergangene Angebote ausblenden und Anmeldung sperren |
+
+Bei einer **Neueinrichtung** genügt `schema.sql`, denn es enthält bereits alle Updates.
 
 ## Gut zu wissen
 
