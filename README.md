@@ -96,6 +96,7 @@ Bei einer **Neueinrichtung** genügt `schema.sql`, denn es enthält bereits alle
 - **Pausierung (Gratis-Tarif):** Supabase pausiert kostenlose Projekte nach etwa **7 Tagen ohne Nutzung** (siehe unten).
 - **Doppel-Anmeldungen** werden über eine zufällige, anonyme Geräte-Kennung im Browser verhindert. Wer ein privates Fenster nutzt oder die Browserdaten löscht, kann sich erneut anmelden. Für unverbindliche Anmeldungen reicht das in der Regel.
 - **Datenschutz:** Es werden keine personenbezogenen Daten der Besucher gespeichert, nur die anonyme Kennung und der Zeitpunkt. Supabase speichert Admin-E-Mail-Adressen. Kläre den Einsatz trotzdem kurz mit der Schulleitung bzw. dem Datenschutzbeauftragten ab.
+- **Dashboard:** Passen nicht alle Angebote auf den Bildschirm, wechselt das Dashboard automatisch alle 10 Sekunden die Seite. Eine andere Dauer stellst du über die Adresse ein, z. B. `dashboard.html?sekunden=15`.
 - **Nach dem Event:** Im Admin-Bereich unter „Datenbank leeren“ kannst du alle Anmeldungen oder alles löschen.
 - **Änderungen** an `config.js` usw. lädst du einfach erneut auf GitHub hoch. Nach etwa einer Minute ist die Seite aktualisiert.
 

@@ -12,7 +12,15 @@
     --frei: #3cc47c; --knapp: #f0b429; --voll: #f05d5d; --track: #2a2e36;
   }
   body { font-size: clamp(15px, 1.3vw, 24px); }
-  .wrap { max-width: 1500px; padding: 2.2vh 2.5vw; }
+  .wrap { max-width: 1500px; padding: 2.2vh 2.5vw; height: 100vh; height: 100dvh; box-sizing: border-box;
+          display: flex; flex-direction: column; }
+  #content { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  tr.aus { display: none; }
+  /* Seitenwechsel */
+  .seite { color: var(--muted); font-size: .9em; font-variant-numeric: tabular-nums; margin-right: 1em; }
+  .fortschritt { height: 4px; background: var(--track); border-radius: 2px; margin-top: 1vh; overflow: hidden; flex: none; }
+  .fortschritt span { display: block; height: 100%; width: 0; background: var(--muted); }
+  .rechts { display: flex; align-items: baseline; }
   header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 2vh; }
   header h1 { font-size: 2em; margin: 0; }
   .clock { font-size: 2em; font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -45,7 +53,7 @@
       <h1>Belegung</h1>
       <div class="info" id="info">Lade …</div>
     </div>
-    <div class="clock" id="clock"></div>
+    <div class="rechts"><span class="seite" id="seite"></span><div class="clock" id="clock"></div></div>
   </header>
 
   <div id="content" class="card table-scroll" style="padding:0">
@@ -54,6 +62,8 @@
       <tbody id="rows"></tbody>
     </table>
   </div>
+
+  <div class="fortschritt" id="fortschritt" hidden><span></span></div>
 
   <div class="legend">
     <span><span class="dot" style="background:var(--frei)"></span>unter 70 %</span>
@@ -68,6 +78,58 @@
 <script src="assets/vendor/supabase-2.49.4.js"></script>
 <script src="assets/app.js?v=6"></script>
 <script>
+// ---------- Seitenwechsel ----------
+// Passen nicht alle Angebote auf den Bildschirm, werden sie auf Seiten verteilt,
+// die automatisch wechseln. Dauer pro Seite: ?sekunden=N in der Adresse (Standard 10).
+const SEKUNDEN = Math.max(3, parseInt(new URLSearchParams(location.search).get("sekunden"), 10) || 10);
+let seiten = [];        // je Seite die Liste der Zeilen
+let seite = 0;          // aktuelle Seite
+let wechselTimer = null;
+
+// Zeilen so auf Seiten verteilen, dass jede Seite in den verfügbaren Platz passt
+function seitenBerechnen() {
+  const rows = [...document.querySelectorAll("#rows tr")];
+  rows.forEach(r => r.classList.remove("aus"));
+  const content = document.getElementById("content");
+  const platz = content.clientHeight - content.querySelector("thead").offsetHeight - 2;
+  seiten = [];
+  let aktuell = [], hoehe = 0;
+  for (const r of rows) {
+    const h = r.offsetHeight;
+    if (aktuell.length && hoehe + h > platz) { seiten.push(aktuell); aktuell = []; hoehe = 0; }
+    aktuell.push(r); hoehe += h;
+  }
+  if (aktuell.length) seiten.push(aktuell);
+  if (seite >= seiten.length) seite = 0;
+  seiteZeigen(false);
+}
+
+function seiteZeigen(neuStarten) {
+  const mehrere = seiten.length > 1;
+  seiten.forEach((liste, i) => liste.forEach(r => r.classList.toggle("aus", i !== seite)));
+  document.getElementById("seite").textContent = mehrere ? `Seite ${seite + 1} / ${seiten.length}` : "";
+  document.getElementById("fortschritt").hidden = !mehrere;
+  if (!mehrere) { clearTimeout(wechselTimer); wechselTimer = null; return; }
+  if (neuStarten || !wechselTimer) {
+    clearTimeout(wechselTimer);
+    wechselTimer = setTimeout(naechsteSeite, SEKUNDEN * 1000);
+    // Fortschrittsbalken von vorne laufen lassen
+    const bar = document.querySelector("#fortschritt span");
+    bar.style.transition = "none"; bar.style.width = "0";
+    void bar.offsetWidth;
+    bar.style.transition = `width ${SEKUNDEN}s linear`; bar.style.width = "100%";
+  }
+}
+
+function naechsteSeite() {
+  wechselTimer = null;
+  seite = (seite + 1) % seiten.length;
+  seiteZeigen(true);
+}
+
+let resizeTimer;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(seitenBerechnen, 200); });
+
 function tick() {
   document.getElementById("clock").textContent =
     new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
@@ -93,6 +155,7 @@ async function load() {
       </tr>`;
     }).join("") || `<tr><td colspan="5" class="muted" style="padding:2em">Zurzeit keine anstehenden Angebote.</td></tr>`;
     info.textContent = "Stand: " + new Date().toLocaleTimeString("de-DE");
+    seitenBerechnen();   // nach dem Neuladen geht es auf der aktuellen Seite weiter
   } catch (e) {
     info.innerHTML = `<span class="offline">${esc(meldung(e))}</span> – neuer Versuch in einer Minute`;
   }

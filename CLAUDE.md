@@ -14,6 +14,7 @@ Unverbindliche Anmeldung zu Workshops und Performances, z. B. für einen Projekt
   - Im Admin-Bereich bleiben sie grau mit dem Vermerk „vorbei“ sichtbar (`p_alle = true`).
   - Laufende Angebote (Beginn erreicht, noch nicht vorbei) tragen das Kennzeichen „läuft“.
 - Alle Seiten aktualisieren sich jede Minute, aber nur, solange sie sichtbar sind (`regelmaessig()` in app.js). Wird die Seite wieder sichtbar, lädt sie sofort neu. Das spart Last bei vielen Nutzern (erwartet: über 500 am Festtag).
+- Dashboard-Seitenwechsel (umgesetzt): Passen nicht alle Angebote auf den Bildschirm, werden sie nach gemessener Zeilenhöhe auf Seiten verteilt, die alle 10 s wechseln (`dashboard.html?sekunden=N`, mind. 3). Mit Seitenanzeige „Seite x / y“ und Fortschrittsbalken. Nach dem minütlichen Neuladen und bei Größenänderung wird neu aufgeteilt; es geht auf der aktuellen Seite weiter.
 - Im Admin-Bereich: Angebote anlegen, bearbeiten und löschen; Anmeldungen einzeln löschen; alles leeren; QR-Code-Aushang drucken.
 
 ## Betrieb (live)
@@ -55,7 +56,6 @@ Bewährt hat sich:
 3. Darauf Playwright-Tests mit dem echten supabase-js. PostgREST herunterzuladen wurde in der Sitzung blockiert.
 
 ## Vorgemerkte Änderungen (nur auf Anweisung umsetzen!)
-- **Dashboard-Seitenwechsel:** Seiten automatisch nach Bildschirmhöhe aufteilen und alle 10 s wechseln, mit Seitenanzeige und Fortschrittsbalken. Optional `?sekunden=N`. Die Daten aktualisieren sich weiterhin jede Minute, danach geht es auf der aktuellen Seite weiter.
 - **Missbrauchsschutz:** (1) Höchstzahl, (2) Bremse und (5) Geräte-Übersicht sind umgesetzt (update-2). Noch offen: (3) Zugangscode im QR-Link; ein Captcha (Turnstile) nur bei echtem Missbrauch.
   - Umsetzung: Tabelle `einstellungen` (eine Zeile, `max_pro_geraet`, NULL = unbegrenzt, Start 5), Tabelle `klicks` + Funktion `bremse()` (10 Aktionen pro Gerät und Minute). Gezählt werden nur Anmeldungen zu Angeboten, die nicht vorbei sind.
 - **Überschneidungen verhindern** (angefragt, Entscheidung offen): Anmeldung ablehnen, wenn sich die Zeit mit einer bestehenden Anmeldung desselben Geräts überschneidet. Offene Fragen: Wie werden Angebote ohne Endzeit behandelt? Gilt das für beide Typen? Soll es im Admin-Bereich ein- und ausschaltbar sein?
