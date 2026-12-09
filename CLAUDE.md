@@ -39,7 +39,7 @@ Unverbindliche Anmeldung zu Workshops und Performances, z. B. für einen Projekt
   - Das Skript ist idempotent.
 - Änderungen an `schema.sql` muss die Nutzerin bzw. der Nutzer selbst im Supabase SQL Editor ausführen. In dem Fall immer ein separates, kurzes Migrations-SQL mitliefern: `supabase/update-N-....sql`, idempotent, und in der README-Tabelle eintragen. `schema.sql` enthält immer den Gesamtstand.
 - Reihenfolge bei DB-Änderungen: Das Update-SQL so schreiben, dass die alte Webseite damit weiterläuft. Die neue Webseite erst auf einem Branch pushen und erst nach der Bestätigung „SQL ausgeführt“ nach `main` mergen.
-- Stand der Updates: `update-1-datum-kapazitaet.sql` liegt auf Branch `datum-kapazitaet`. Die Ausführung durch die Nutzerin bzw. den Nutzer ist noch NICHT bestätigt, deshalb noch nicht nach `main` gemergt. Nach der Bestätigung mergen und diese Zeile anpassen.
+- Stand der Updates: `update-1-datum-kapazitaet.sql` wurde in Supabase ausgeführt (bestätigt am 2026-12-09) und ist nach `main` gemergt.
 
 ## Testen ohne Supabase-Zugang
 Bewährt hat sich:
