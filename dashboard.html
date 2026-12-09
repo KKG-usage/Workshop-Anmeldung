@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboard – Belegung</title>
-<link rel="stylesheet" href="assets/style.css?v=5">
+<link rel="stylesheet" href="assets/style.css?v=6">
 <style>
   /* Dashboard ist immer dunkel – gut lesbar auf Beamer/Bildschirm */
   :root {
@@ -64,9 +64,9 @@
   </div>
 </div>
 
-<script src="config.js?v=5"></script>
+<script src="config.js?v=6"></script>
 <script src="assets/vendor/supabase-2.49.4.js"></script>
-<script src="assets/app.js?v=5"></script>
+<script src="assets/app.js?v=6"></script>
 <script>
 function tick() {
   document.getElementById("clock").textContent =
@@ -100,7 +100,7 @@ async function load() {
 
 tick(); setInterval(tick, 1000);
 if (!db) { setupHinweis(document.getElementById("content")); document.getElementById("info").textContent = ""; }
-else { load(); setInterval(load, 60000); }
+else { load(); regelmaessig(load); }
 </script>
 </body>
 </html>

@@ -99,6 +99,17 @@ function typLabel(typ, mehrzahl) {
   return mehrzahl ? t.mehrzahl : t.einzahl;
 }
 
+// Ruft fn regelmäßig auf (Standard: jede Minute), aber nur, solange die Seite sichtbar ist.
+// Kommt die Seite wieder nach vorne (z. B. Handy entsperrt), wird sofort neu geladen.
+function regelmaessig(fn, ms = 60000) {
+  let zuletzt = Date.now();
+  const lauf = () => { zuletzt = Date.now(); fn(); };
+  setInterval(() => { if (!document.hidden) lauf(); }, ms);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && Date.now() - zuletzt > 10000) lauf();
+  });
+}
+
 let toastTimer;
 function toast(msg) {
   let el = document.querySelector(".toast");

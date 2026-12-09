@@ -13,7 +13,7 @@ Unverbindliche Anmeldung zu Workshops und Performances, z. B. für einen Projekt
   - Vorbei-Angebote sind auf Besucherseite und Dashboard ausgeblendet, `anmelden()` lehnt sie ab.
   - Im Admin-Bereich bleiben sie grau mit dem Vermerk „vorbei“ sichtbar (`p_alle = true`).
   - Laufende Angebote (Beginn erreicht, noch nicht vorbei) tragen das Kennzeichen „läuft“.
-- Das Dashboard aktualisiert sich jede Minute.
+- Alle Seiten aktualisieren sich jede Minute, aber nur, solange sie sichtbar sind (`regelmaessig()` in app.js). Wird die Seite wieder sichtbar, lädt sie sofort neu. Das spart Last bei vielen Nutzern (erwartet: über 500 am Festtag).
 - Im Admin-Bereich: Angebote anlegen, bearbeiten und löschen; Anmeldungen einzeln löschen; alles leeren; QR-Code-Aushang drucken.
 
 ## Betrieb (live)
@@ -30,8 +30,8 @@ Unverbindliche Anmeldung zu Workshops und Performances, z. B. für einen Projekt
 
 ## Aufbau
 - Statische Seiten ohne Build-Schritt.
-- **Cache:** GitHub Pages lässt Dateien ca. 10 Min. zwischenspeichern. `style.css`, `config.js` und `app.js` werden deshalb mit `?v=N` eingebunden, derzeit `v=5`. Bei JEDER Änderung an diesen Dateien `N` in allen drei HTML-Dateien erhöhen, z. B. mit `sed -i 's/?v=5/?v=6/g' index.html dashboard.html admin.html`. Sonst sehen Nutzer kurzzeitig Fehler wie „typLabel is not defined“, weil neues HTML auf alte JS-Dateien trifft.
-- `assets/app.js`: gemeinsame Logik (Supabase-Client `db`, `GERAET`, `rpc()`, `status()`, `esc()`, `toast()`, `titel()`, `typLabel()`).
+- **Cache:** GitHub Pages lässt Dateien ca. 10 Min. zwischenspeichern. `style.css`, `config.js` und `app.js` werden deshalb mit `?v=N` eingebunden, derzeit `v=6`. Bei JEDER Änderung an diesen Dateien `N` in allen drei HTML-Dateien erhöhen, z. B. mit `sed -i 's/?v=6/?v=7/g' index.html dashboard.html admin.html`. Sonst sehen Nutzer kurzzeitig Fehler wie „typLabel is not defined“, weil neues HTML auf alte JS-Dateien trifft.
+- `assets/app.js`: gemeinsame Logik (Supabase-Client `db`, `GERAET`, `rpc()`, `status()`, `esc()`, `toast()`, `titel()`, `typLabel()`, `regelmaessig()`).
 - `config.js`:
   - `TITEL` lautet aktuell „Karlsfest {jahr}“; `{jahr}` = aktuelles Jahr.
   - `TYPEN` legt die angezeigten Bezeichnungen fest. Intern bleibt in der DB `Workshop`/`Performance`. Angezeigt wird derzeit „Mitmachangebot(e)“ bzw. „Präsentation(en)“. Die Nutzerin bzw. der Nutzer will den Begriff „Mitmachangebot“ evtl. später noch ändern; dann nur `config.js` anpassen.
