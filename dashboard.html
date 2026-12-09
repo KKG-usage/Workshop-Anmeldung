@@ -82,7 +82,7 @@ async function load() {
       const s = status(e.belegung);
       return `<tr class="st-${s.k}">
         <td class="time">${mehrereTage ? `<div class="small" style="font-weight:400;color:var(--muted)">${esc(datumText(e.datum, true))}</div>` : ""}${esc(e.start)}${e.ende ? "–" + esc(e.ende) : ""}</td>
-        <td class="name">${esc(e.name)}<div class="small">${esc(e.typ)}${e.laeuft ? ` · <span class="badge live">läuft</span>` : ""}</div></td>
+        <td class="name">${esc(e.name)}<div class="small">${esc(typLabel(e.typ))}${e.laeuft ? ` · <span class="badge live">läuft</span>` : ""}</div></td>
         <td>${esc(e.ort || "–")}</td>
         <td class="belegung">${e.kapazitaet
           ? `<div class="bar"><span class="${s.k}" style="width:${Math.min(e.belegung, 100)}%"></span></div>

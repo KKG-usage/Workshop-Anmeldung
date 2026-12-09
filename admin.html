@@ -65,7 +65,7 @@
       <div class="grid">
         <div class="full"><label for="f-name">Name *</label><input id="f-name" maxlength="120" required></div>
         <div><label for="f-typ">Typ *</label>
-          <select id="f-typ"><option>Workshop</option><option>Performance</option></select></div>
+          <select id="f-typ"><option value="Workshop" data-typ-einzahl="Workshop">Workshop</option><option value="Performance" data-typ-einzahl="Performance">Performance</option></select></div>
         <div><label for="f-datum">Datum *</label><input id="f-datum" type="date" required></div>
         <div><label for="f-start">Beginn *</label><input id="f-start" type="time" required></div>
         <div><label for="f-ende">Ende</label><input id="f-ende" type="time"></div>
@@ -168,7 +168,7 @@ function render() {
     const markierung = e.vorbei ? ` <span class="badge">vorbei</span>` : e.laeuft ? ` <span class="badge live">läuft</span>` : "";
     return `<tr class="${e.vorbei ? "past" : ""}">
       <td style="white-space:nowrap">${esc(datumText(e.datum))}<div class="small muted">${esc(zeit(e))}</div></td>
-      <td><strong>${esc(e.name)}</strong>${markierung}<div class="small muted">${esc(e.typ)}</div></td>
+      <td><strong>${esc(e.name)}</strong>${markierung}<div class="small muted">${esc(typLabel(e.typ))}</div></td>
       <td>${esc(e.ort || "–")}</td>
       <td style="white-space:nowrap">${e.kapazitaet
         ? `<span class="badge status ${s.k}">${e.belegung} %</span> <span class="small">${e.angemeldet} / ${e.kapazitaet}</span>`
@@ -326,7 +326,7 @@ $("printQr").addEventListener("click", () => {
     <style>body{font-family:system-ui,"Segoe UI",sans-serif;text-align:center;padding:40px;color:#111;background:#fff}
     h1{font-size:40px;margin:0 0 12px}p{font-size:22px}svg{width:340px;height:340px;margin:24px auto;display:block}
     code{font-size:18px;word-break:break-all}</style></head><body>
-    <h1>${esc(CFG.TITEL || "Workshops & Performances")}</h1>
+    <h1>${esc(titel())}</h1>
     <p>Scanne den Code und melde dich unverbindlich an – ganz ohne persönliche Daten.</p>
     ${qrSvg(besucherLink, 10)}
     <code>${esc(besucherLink)}</code>

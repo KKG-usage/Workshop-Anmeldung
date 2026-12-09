@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Anmeldung – Workshops & Performances</title>
+<title>Anmeldung</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <div class="wrap">
-  <h1 data-titel>Workshops &amp; Performances</h1>
+  <h1 data-titel>Anmeldung</h1>
   <p class="sub">Tippe auf „Anmelden“, um zu zeigen, dass du kommen möchtest.</p>
 
   <div class="notice">
@@ -18,8 +18,8 @@
 
   <div class="tabs" id="tabs">
     <button data-f="alle" class="active">Alle</button>
-    <button data-f="Workshop">Workshops</button>
-    <button data-f="Performance">Performances</button>
+    <button data-f="Workshop" data-typ-mehrzahl="Workshop">Workshops</button>
+    <button data-f="Performance" data-typ-mehrzahl="Performance">Performances</button>
     <button data-f="meine">Meine Anmeldungen</button>
   </div>
 
@@ -62,7 +62,7 @@ function render() {
           <h3 class="event-title">${esc(e.name)}</h3>
           <div class="meta">${esc(zeit(e))}${e.ort ? " · " + esc(e.ort) : ""}</div>
         </div>
-        <span>${e.laeuft ? `<span class="badge live">Läuft gerade</span> ` : ""}<span class="badge">${esc(e.typ)}</span></span>
+        <span>${e.laeuft ? `<span class="badge live">Läuft gerade</span> ` : ""}<span class="badge">${esc(typLabel(e.typ))}</span></span>
       </div>
       ${e.beschreibung ? `<p class="desc">${esc(e.beschreibung)}</p>` : ""}
       ${begrenzt ? `<div class="bar"><span class="${s.k}" style="width:${Math.min(e.belegung, 100)}%"></span></div>` : `<div style="height:12px"></div>`}

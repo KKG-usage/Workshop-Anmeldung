@@ -53,7 +53,9 @@ Belegung = Anmeldungen ÷ Kapazität. Die Kapazität ist freiwillig; ohne Angabe
    - Unter **Project Settings → API** (bzw. **Connect** oben im Projekt) kopierst du:
      - die **Project URL**, z. B. `https://abcdefgh.supabase.co`
      - den **anon public** bzw. **publishable** Key
-   - Beides trägst du in die Datei **`config.js`** ein. Dort kannst du auch den Titel ändern.
+   - Beides trägst du in die Datei **`config.js`** ein.
+   - Dort kannst du auch den **Titel** ändern, `{jahr}` steht dabei für das aktuelle Jahr.
+   - Ebenfalls in `config.js` legst du die **Bezeichnungen der Angebotsarten** fest, z. B. „Mitmachangebot“ und „Präsentation“.
    - ⚠️ **Niemals** den `service_role`- bzw. `secret`-Key verwenden! Der anon-/publishable-Key darf öffentlich sein. Die Daten sind durch die Regeln in `schema.sql` geschützt.
 
 ### Teil B – GitHub Pages (Webseite)

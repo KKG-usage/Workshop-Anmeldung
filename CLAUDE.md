@@ -30,7 +30,11 @@ Unverbindliche Anmeldung zu Workshops und Performances, z. B. für einen Projekt
 
 ## Aufbau
 - Statische Seiten ohne Build-Schritt.
-- `assets/app.js`: gemeinsame Logik (Supabase-Client `db`, `GERAET`, `rpc()`, `status()`, `esc()`, `toast()`).
+- `assets/app.js`: gemeinsame Logik (Supabase-Client `db`, `GERAET`, `rpc()`, `status()`, `esc()`, `toast()`, `titel()`, `typLabel()`).
+- `config.js`:
+  - `TITEL` lautet aktuell „Karlsfest {jahr}“; `{jahr}` = aktuelles Jahr.
+  - `TYPEN` legt die angezeigten Bezeichnungen fest. Intern bleibt in der DB `Workshop`/`Performance`. Angezeigt wird derzeit „Mitmachangebot(e)“ bzw. „Präsentation(en)“. Die Nutzerin bzw. der Nutzer will den Begriff „Mitmachangebot“ evtl. später noch ändern; dann nur `config.js` anpassen.
+  - In HTML werden die Bezeichnungen über `data-typ-einzahl`/`data-typ-mehrzahl` und `data-titel` gesetzt, im JS über `typLabel(e.typ)`.
 - `assets/vendor/`: supabase-js 2.49.4 (UMD) und qrcode-generator 1.4.4, lokal eingebunden, kein CDN.
 - `supabase/schema.sql`: Tabellen `angebote`, `anmeldungen`, `admins`, dazu RLS-Policies und Funktionen.
   - Besucher-Funktionen: `angebote_mit_belegung(p_geraet, p_alle default false)`, `anmelden(p_angebot, p_geraet)`, `abmelden(...)`, `ist_vorbei(datum, start, ende)`.
@@ -48,11 +52,6 @@ Bewährt hat sich:
 3. Darauf Playwright-Tests mit dem echten supabase-js. PostgREST herunterzuladen wurde in der Sitzung blockiert.
 
 ## Vorgemerkte Änderungen (nur auf Anweisung umsetzen!)
-- **„Performance“ → „Vorstellung“, nur in der Anzeige (Variante 1):**
-  - Der DB-Wert bleibt `Performance`.
-  - Eine zentrale Label-Funktion in `assets/app.js` einbauen, z. B. `typLabel(t)`, und überall dort verwenden, wo `e.typ` angezeigt wird: `index.html`, `dashboard.html`, `admin.html`.
-  - Zusätzlich anpassen: die Option im Admin-Formular (`value="Performance"`, Text „Vorstellung“), den Filter-Button „Performances“, die Titel in `index.html` und `config.js` (`TITEL`) sowie den Druck-Aushang in `admin.html`.
-  - Kein SQL nötig.
 - **Dashboard-Seitenwechsel:** Seiten automatisch nach Bildschirmhöhe aufteilen und alle 10 s wechseln, mit Seitenanzeige und Fortschrittsbalken. Optional `?sekunden=N`. Die Daten aktualisieren sich weiterhin jede Minute, danach geht es auf der aktuellen Seite weiter.
 - **Missbrauchsschutz:** Vorschläge (1) Höchstzahl pro Gerät, (3) Zugangscode im QR-Link, (5) Auffälligkeiten im Admin-Bereich mit „alle Anmeldungen eines Geräts löschen“, optional (2) Bremse für An- und Abmelden. Ein Captcha (Turnstile) nur bei echtem Missbrauch.
 - **DSGVO:** Angeboten wurden eine Seite mit Datenschutzhinweisen und eine Beschreibung für den Datenschutzbeauftragten. Offene Punkte: AVV mit Supabase; GitHub Pages ist der schwächste Punkt (Alternative: Schulserver oder EU-Hoster).

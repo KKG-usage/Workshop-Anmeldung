@@ -87,6 +87,18 @@ function belegungText(e) {
   return e.kapazitaet ? `${e.angemeldet} / ${e.kapazitaet} angemeldet` : `${e.angemeldet} angemeldet`;
 }
 
+// Titel aus config.js, {jahr} = aktuelles Jahr
+function titel() {
+  return (CFG.TITEL || "Anmeldung").replace(/\{jahr\}/g, new Date().getFullYear());
+}
+
+// Angezeigte Bezeichnung einer Angebotsart (intern "Workshop" / "Performance")
+function typLabel(typ, mehrzahl) {
+  const t = (CFG.TYPEN || {})[typ];
+  if (!t) return typ;
+  return mehrzahl ? t.mehrzahl : t.einzahl;
+}
+
 let toastTimer;
 function toast(msg) {
   let el = document.querySelector(".toast");
@@ -103,5 +115,8 @@ function toast(msg) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  if (CFG.TITEL) document.querySelectorAll("[data-titel]").forEach(el => el.textContent = CFG.TITEL);
+  document.querySelectorAll("[data-titel]").forEach(el => el.textContent = titel());
+  document.querySelectorAll("[data-typ-mehrzahl]").forEach(el => el.textContent = typLabel(el.dataset.typMehrzahl, true));
+  document.querySelectorAll("[data-typ-einzahl]").forEach(el => el.textContent = typLabel(el.dataset.typEinzahl));
+  if (document.querySelector("[data-titel]")) document.title = titel();
 });

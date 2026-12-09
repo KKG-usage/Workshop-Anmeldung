@@ -12,6 +12,15 @@ window.APP_CONFIG = {
   SUPABASE_URL: "https://hmpjgsgxbhhrnsirvaov.supabase.co",
   SUPABASE_KEY: "sb_publishable__R13Af3J9aIRwYYCF-6xaw_GTlOddlt",
 
-  // Optional: Titel, der oben auf den Seiten steht
-  TITEL: "Workshops & Performances",
+  // Titel oben auf der Anmeldeseite und auf dem Aushang.
+  // {jahr} wird automatisch durch das aktuelle Jahr ersetzt.
+  TITEL: "Karlsfest {jahr}",
+
+  // Angezeigte Bezeichnungen der beiden Angebotsarten.
+  // Hier frei änderbar – die Datenbank speichert intern weiter
+  // "Workshop" bzw. "Performance", daher bleiben alle Angebote erhalten.
+  TYPEN: {
+    Workshop:    { einzahl: "Mitmachangebot", mehrzahl: "Mitmachangebote" },
+    Performance: { einzahl: "Präsentation",   mehrzahl: "Präsentationen" },
+  },
 };
