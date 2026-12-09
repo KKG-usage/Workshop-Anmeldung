@@ -24,7 +24,7 @@ Unverbindliche Anmeldung zu Workshops und Performances, z. B. für einen Projekt
   - Der Publishable Key steht in `config.js`; er darf öffentlich sein.
   - Admin-Login per E-Mail und Passwort über Supabase Auth.
   - Admin ist, wer in der Tabelle `public.admins` steht. Die Registrierung neuer Konten ist in Supabase abgeschaltet.
-  - Gratis-Tarif: Das Projekt pausiert nach ca. 7 Tagen ohne Nutzung und wird im Dashboard mit „Restore“ reaktiviert.
+  - Gratis-Tarif: Das Projekt pausiert nach ca. 7 Tagen ohne Nutzung und wird im Dashboard mit „Restore“ reaktiviert. Die Daten bleiben erhalten. Die Wiederherstellung im Dashboard ist nur ca. 90 Tage lang möglich; danach muss ein neues Projekt mit `schema.sql` angelegt und `config.js` angepasst werden. Die Checkliste steht in der README unter „Vor dem Festtag“.
 - In Cloud-Sitzungen sind `*.supabase.co` und `*.github.io` per Netzwerk-Proxy gesperrt. Live-Tests macht die Nutzerin bzw. der Nutzer selbst im Browser.
 - GitHub Pages kann aus der Sitzung nicht per API konfiguriert werden; ein Push funktioniert.
 

@@ -93,11 +93,30 @@ Bei einer **Neueinrichtung** genügt `schema.sql`, denn es enthält bereits alle
 
 ## Gut zu wissen
 
-- **Pausierung (Gratis-Tarif):** Supabase pausiert kostenlose Projekte nach etwa **7 Tagen ohne Nutzung**. Mit einem Klick auf *Restore project* im Supabase-Dashboard ist es wieder aktiv. Prüfe das am besten 1–2 Tage vor jeder Veranstaltung.
+- **Pausierung (Gratis-Tarif):** Supabase pausiert kostenlose Projekte nach etwa **7 Tagen ohne Nutzung** (siehe unten).
 - **Doppel-Anmeldungen** werden über eine zufällige, anonyme Geräte-Kennung im Browser verhindert. Wer ein privates Fenster nutzt oder die Browserdaten löscht, kann sich erneut anmelden. Für unverbindliche Anmeldungen reicht das in der Regel.
 - **Datenschutz:** Es werden keine personenbezogenen Daten der Besucher gespeichert, nur die anonyme Kennung und der Zeitpunkt. Supabase speichert Admin-E-Mail-Adressen. Kläre den Einsatz trotzdem kurz mit der Schulleitung bzw. dem Datenschutzbeauftragten ab.
 - **Nach dem Event:** Im Admin-Bereich unter „Datenbank leeren“ kannst du alle Anmeldungen oder alles löschen.
 - **Änderungen** an `config.js` usw. lädst du einfach erneut auf GitHub hoch. Nach etwa einer Minute ist die Seite aktualisiert.
+
+## Vor dem Festtag: Supabase-Pausierung
+
+Im Gratis-Tarif pausiert Supabase ein Projekt nach etwa **7 Tagen ohne Nutzung**. Solange es pausiert, funktioniert die Anmeldung nicht.
+
+**Die Daten bleiben dabei erhalten.** Angebote, Anmeldungen, Einstellungen (z. B. Höchstzahl pro Gerät) und das Admin-Konto werden aufbewahrt. Supabase schaltet nur den Server ab.
+
+**Aufwecken:** Im Supabase-Dashboard das Projekt öffnen und auf *Restore project* klicken. Nach ein paar Minuten läuft alles wieder wie vorher.
+
+**Checkliste:**
+1. **1–2 Tage vor dem Fest** die Besucherseite und den Admin-Bereich öffnen. Falls nötig, das Projekt aufwecken.
+2. **Am Morgen des Festtags** den Admin-Bereich noch einmal kurz öffnen.
+
+**Frist von 90 Tagen:** Über das Dashboard lässt sich ein pausiertes Projekt nur etwa **90 Tage** lang wiederherstellen. Danach gibt es die Daten nur noch als Sicherungsdatei zum Herunterladen. Wird die App nur einmal im Jahr genutzt, ist das wahrscheinlich der Fall. Das ist aber kein großes Problem:
+
+- Die Webseite liegt weiterhin auf GitHub.
+- Ein neues Supabase-Projekt ist in wenigen Minuten eingerichtet: Teil A oben mit `supabase/schema.sql`, das schon alle Updates enthält.
+- Danach in `config.js` die neue Projekt-Adresse und den neuen Publishable Key eintragen.
+- Die Angebote müssen neu angelegt werden. Die alten Anmeldungen braucht man ohnehin nicht mehr.
 
 ## Projektstruktur
 
