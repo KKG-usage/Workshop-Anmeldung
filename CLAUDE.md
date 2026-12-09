@@ -40,12 +40,13 @@ Unverbindliche Anmeldung zu Workshops und Performances, z. B. für einen Projekt
 - `supabase/schema.sql`: Tabellen `angebote`, `anmeldungen`, `admins`, dazu RLS-Policies und Funktionen.
   - Besucher-Funktionen: `angebote_mit_belegung(p_geraet, p_alle default false)`, `anmelden(p_angebot, p_geraet)`, `abmelden(...)`, `ist_vorbei(datum, start, ende)`.
   - Admin-Funktionen: `zuruecksetzen(p_alles)`, `ist_admin()`.
+  - Schutz: Tabelle `einstellungen` (Höchstzahl, Admins dürfen ändern), Tabelle `klicks` + `bremse()` (intern, kein direkter Zugriff).
   - Besucher dürfen `anmeldungen` nicht direkt lesen, nur über die Funktionen.
   - Das Skript ist idempotent.
 - Änderungen an `schema.sql` muss die Nutzerin bzw. der Nutzer selbst im Supabase SQL Editor ausführen. In dem Fall immer ein separates, kurzes Migrations-SQL mitliefern: `supabase/update-N-....sql`, idempotent, und in der README-Tabelle eintragen. `schema.sql` enthält immer den Gesamtstand.
 - Reihenfolge bei DB-Änderungen: Das Update-SQL so schreiben, dass die alte Webseite damit weiterläuft. Die neue Webseite erst auf einem Branch pushen und erst nach der Bestätigung „SQL ausgeführt“ nach `main` mergen.
 - Stand der Updates: `update-1-datum-kapazitaet.sql` wurde in Supabase ausgeführt (bestätigt am 2026-12-09) und ist nach `main` gemergt.
-- `update-2-missbrauchsschutz.sql` (Höchstzahl pro Gerät, Bremse, Geräte-Übersicht im Admin): liegt auf Branch `missbrauchsschutz`, wartet auf „SQL ausgeführt“, danach nach `main` mergen.
+- `update-2-missbrauchsschutz.sql` (Höchstzahl pro Gerät, Bremse, Geräte-Übersicht im Admin): in Supabase ausgeführt (bestätigt am 2026-12-09) und nach `main` gemergt.
 
 ## Testen ohne Supabase-Zugang
 Bewährt hat sich:
